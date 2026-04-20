@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ETERNAL — Charge Your System</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,700&family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:          #08080A;
+  --ink2:         #141416;
+  --paper:        #F4F2EC;
+  --paper2:       #ECEAE3;
+  --white:        #FDFDFC;
+  --charge:       #00DF74;
+  --charge-mid:   #00B85D;
+  --charge-dim:   rgba(0,223,116,0.14);
+  --charge-glow:  rgba(0,223,116,0.32);
+  --blue:         #0F4EFF;
+  --blue-dim:     rgba(15,78,255,0.09);
+  --amber:        #EFA000;
+  --amber-dim:    rgba(239,160,0,0.12);
+  --red:          #E03535;
+  --purple:       #9B7FFF;
+  --line:         rgba(255,255,255,0.08);
+  --line-dark:    rgba(0,0,0,0.09);
+  --mist:         rgba(255,255,255,0.05);
+  --f-display:    'Barlow Condensed', sans-serif;
+  --f-body:       'Be Vietnam Pro', sans-serif;
+}
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: var(--ink);
+  color: var(--white);
+  font-family: var(--f-body);
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+}
+
+/* grain */
+body::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9000;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.78' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23g)' opacity='0.035'/%3E%3C/svg%3E");
+  opacity: .5;
+}
+
+/* ── SLIDE ENGINE ── */
+.slide {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .55s cubic-bezier(.4,0,.2,1);
+  overflow: hidden;
+  padding: 40px;
+}
+.slide.active { opacity: 1; pointer-events: all; }
+
+/* ── BACKGROUNDS ── */
+.bg-ink    { background: var(--ink); }
+.bg-ink2   { background: var(--ink2); }
+.bg-paper  { background: var(--paper); color: var(--ink); }
+.bg-paper2 { background: var(--paper2); color: var(--ink); }
+.bg-blue   {
+  background: var(--ink);
+  background-image: radial-gradient(ellipse 70% 55% at 52% 55%, rgba(15,78,255,.16) 0%, transparent 68%);
+}
+.bg-green  {
+  background: var(--ink);
+  background-image: radial-gradient(ellipse 68% 55% at 50% 58%, rgba(0,223,116,.1) 0%, transparent 66%);
+}
+.bg-amber  {
+  background: var(--ink);
+  background-image: radial-gradient(ellipse 68% 55% at 50% 58%, rgba(239,160,0,.12) 0%, transparent 66%);
+}
+.bg-purple {
+  background: var(--ink);
+  background-image: radial-gradient(ellipse 68% 55% at 50% 58%, rgba(155,127,255,.13) 0%, transparent 66%);
+}
+
+/* grid pattern */
+.grid::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,.022) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(255,255,255,.022) 1px, transparent 1px);
+  background-size: 68px 68px;
+}
+
+/* ══════════════════════════════════════
+   BATTERY WIDGET — persistent
+══════════════════════════════════════ */
+#batt-widget {
+  position: fixed; bottom: 30px; right: 36px; z-index: 8500;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  user-select: none;
+}
+.bw-cap {
+  width: 16px; height: 5px; border-radius: 2px 2px 0 0;
+  background: rgba(255,255,255,.18); margin: 0 auto 2px;
+}
+.bw-shell {
+  width: 40px; height: 76px;
+  border: 2px solid rgba(255,255,255,.18); border-radius: 5px;
+  overflow: hidden; position: relative;
+  background: rgba(0,0,0,.45); transition: border-color .35s;
+}
+.bw-shell:hover { border-color: rgba(0,223,116,.5); }
+.bw-fill {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: var(--charge);
+  transition: height 1.0s cubic-bezier(.34,1.35,.64,1);
+  height: 0%;
+}
+.bw-fill::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 32%; background: linear-gradient(180deg, rgba(255,255,255,.28) 0%, transparent 100%);
+}
+.bw-glow {
+  position: absolute; inset: -8px; border-radius: 10px;
+  background: var(--charge-glow); opacity: 0; filter: blur(14px);
+  transition: opacity .5s; pointer-events: none;
+}
+#batt-widget.glowing .bw-glow { opacity: 1; }
+.bw-pct {
+  font-family: var(--f-display); font-size: 13px; font-weight: 800;
+  color: var(--charge); letter-spacing: .03em; line-height: 1;
+}
+/* charge / decharge buttons */
+.batt-controls {
+  display: flex; gap: 4px; margin-top: 2px;
+}
+.batt-btn {
+  width: 19px; height: 19px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.05);
+  color: rgba(255,255,255,.45); font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .18s; line-height: 1;
+}
+.batt-btn:hover { background: rgba(255,255,255,.14); color: var(--white); }
+.batt-btn.up:hover { background: var(--charge-dim); color: var(--charge); border-color: rgba(0,223,116,.35); }
+.batt-btn.dn:hover { background: rgba(255,255,255,.08); color: var(--amber); border-color: rgba(239,160,0,.35); }
+.batt-hint {
+  font-size: 8px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  color: rgba(255,255,255,.18); text-align: center;
+}
+
+/* burst animation */
+@keyframes burstOut {
+  0%   { opacity:.65; transform: scale(.88); }
+  55%  { opacity:.25; transform: scale(1.28); }
+  100% { opacity:0;   transform: scale(1.55); }
+}
+.charge-burst {
+  position: fixed; bottom: 18px; right: 22px; z-index: 7999;
+  width: 66px; height: 104px;
+  border: 2px solid var(--charge); border-radius: 7px;
+  pointer-events: none;
+  animation: burstOut .62s ease forwards;
+}
+
+/* ── NAV ZONES ── */
+#nav-prev, #nav-next {
+  position: fixed; top: 0; bottom: 0; width: 12%;
+  z-index: 7000; cursor: pointer; opacity: 0;
+}
+#nav-prev { left: 0; }
+#nav-next { right: 0; }
+#counter {
+  position: fixed; bottom: 38px; left: 40px; z-index: 8500;
+  font-size: 10px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase;
+  color: rgba(255,255,255,.16);
+}
+
+/* ── SHARED TYPE ── */
+.eyebrow {
+  font-size: 11px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.eyebrow.dim   { color: rgba(255,255,255,.28); }
+.eyebrow.dark  { color: rgba(0,0,0,.28); }
+.eyebrow.green { color: var(--charge); }
+.eyebrow.blue  { color: var(--blue); }
+.eyebrow.amber { color: var(--amber); }
+.eyebrow.purple{ color: var(--purple); }
+
+.xl {
+  font-family: var(--f-display);
+  font-size: clamp(72px,13vw,152px);
+  font-weight: 900; line-height: .88; letter-spacing: -.028em; text-transform: uppercase;
+}
+.lg {
+  font-family: var(--f-display);
+  font-size: clamp(48px,8.5vw,104px);
+  font-weight: 900; line-height: .9; letter-spacing: -.022em; text-transform: uppercase;
+}
+.md {
+  font-family: var(--f-display);
+  font-size: clamp(32px,5.5vw,66px);
+  font-weight: 800; line-height: .96; letter-spacing: -.018em; text-transform: uppercase;
+}
+.sm {
+  font-family: var(--f-display);
+  font-size: clamp(24px,3.5vw,44px);
+  font-weight: 700; line-height: 1.0; letter-spacing: -.01em; text-transform: uppercase;
+}
+.body {
+  font-size: clamp(15px,1.75vw,20px); font-weight: 300; line-height: 1.58;
+  color: rgba(255,255,255,.4); max-width: 580px;
+}
+.body.dark-body { color: rgba(0,0,0,.42); }
+.body.centered { text-align: center; margin: 0 auto; }
+
+.g  { color: var(--charge); }
+.b  { color: var(--blue); }
+.a  { color: var(--amber); }
+.p  { color: var(--purple); }
+.dk { color: var(--ink); }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(20px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.f1 { opacity:0; animation:fadeUp .65s .08s both; }
+.f2 { opacity:0; animation:fadeUp .65s .22s both; }
+.f3 { opacity:0; animation:fadeUp .65s .36s both; }
+.f4 { opacity:0; animation:fadeUp .65s .50s both; }
+.f5 { opacity:0; animation:fadeUp .65s .64s both; }
+
+/* ══════════════════════════════════════════
+   S1 — OPENING
+══════════════════════════════════════════ */
+#s1 {
+  background: var(--ink);
+  text-align: center;
+}
+.s1-glow {
+  position: absolute; width: 700px; height: 700px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,223,116,.09) 0%, transparent 65%);
+  top:50%; left:50%; transform:translate(-50%,-42%);
+  animation: breathe 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes breathe {
+  0%,100% { transform:translate(-50%,-42%) scale(1); opacity:.8; }
+  50%      { transform:translate(-50%,-42%) scale(1.1); opacity:1; }
+}
+/* ETERNAL WORDMARK — brand correct */
+.eternal-wordmark {
+  display: inline-flex; align-items: center; gap: 9px;
+  margin-bottom: 44px;
+}
+.ew-mark {
+  width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.25);
+  display: flex; align-items: center; justify-content: center;
+}
+.ew-mark svg { width: 12px; height: 12px; }
+.ew-text {
+  font-family: var(--f-body); font-size: 13px; font-weight: 600;
+  letter-spacing: .32em; text-transform: uppercase;
+  color: rgba(255,255,255,.28);
+}
+.s1-title {
+  font-family: var(--f-display);
+  font-size: clamp(80px,14.5vw,168px);
+  font-weight: 900; line-height: .87; letter-spacing: -.03em; text-transform: uppercase;
+}
+.s1-title .row-g { color: var(--charge); }
+.s1-sub {
+  margin-top: 26px; font-size: clamp(15px,1.7vw,19px); font-weight: 300;
+  color: rgba(255,255,255,.28); letter-spacing: .05em;
+}
+
+/* ══════════════════════════════════════════
+   S2 — HOOK QUOTE
+══════════════════════════════════════════ */
+#s2 { text-align: center; }
+.s2-quote {
+  font-family: var(--f-display);
+  font-size: clamp(42px,6.5vw,84px);
+  font-weight: 800; line-height: .98; letter-spacing: -.025em;
+  color: var(--ink); max-width: 900px; padding: 0 60px;
+}
+.s2-quote em { font-style: normal; color: var(--blue); }
+.s2-sub {
+  margin-top: 26px; font-size: 16px; font-weight: 400;
+  color: rgba(0,0,0,.35); letter-spacing: .04em;
+}
+
+/* ══════════════════════════════════════════
+   S3 — BATTERY REVEAL
+══════════════════════════════════════════ */
+#s3 { text-align: center; }
+.s3-hero-batt {
+  width: clamp(72px,11vw,110px); margin: 0 auto 36px;
+}
+.s3-cap { width: 38%; height: 7px; border-radius: 2px 2px 0 0; background: rgba(255,255,255,.18); margin: 0 auto 2px; }
+.s3-shell {
+  width: 100%; padding-top: 185%; border: 2.5px solid rgba(255,255,255,.18);
+  border-radius: 9px; overflow: hidden; position: relative; background: rgba(0,0,0,.35);
+  animation: shellPulse 2.8s ease infinite;
+}
+@keyframes shellPulse {
+  0%,100% { border-color:rgba(255,255,255,.12); }
+  50%      { border-color:rgba(255,255,255,.28); }
+}
+.s3-fill {
+  position: absolute; bottom:0; left:0; right:0;
+  background: linear-gradient(180deg,var(--charge) 0%,var(--charge-mid) 100%);
+  height:0%;
+}
+
+/* ══════════════════════════════════════════
+   ROUND BUMPERS
+══════════════════════════════════════════ */
+.bumper { overflow: hidden; }
+.bumper-num {
+  position: absolute; bottom:-24px; right:-16px; pointer-events: none; user-select: none;
+  font-family: var(--f-display);
+  font-size: clamp(200px,35vw,400px);
+  font-weight: 900; line-height:1; letter-spacing:-.04em; text-transform:uppercase;
+  opacity: .035;
+}
+.bumper-body { position: relative; z-index: 2; padding: 0 56px; }
+
+/* ══════════════════════════════════════════
+   QUESTION CARDS
+══════════════════════════════════════════ */
+.q-wrap {
+  max-width: 860px; width: 93%;
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+.q-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 14px; border-radius: 3px; margin-bottom: 26px;
+  font-size: 10px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+}
+.q-text {
+  font-family: var(--f-display);
+  font-size: clamp(34px,5.5vw,64px);
+  font-weight: 800; line-height: 1.0; letter-spacing: -.02em; text-transform: uppercase;
+  max-width: 840px;
+}
+.opts {
+  margin-top: 32px; width: 100%;
+  display: flex; flex-direction: column; gap: 9px;
+}
+.opt {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 20px; border-radius: 6px;
+  border: 1.5px solid var(--line); background: var(--mist);
+  transition: all .22s;
+}
+.opt.light {
+  border-color: var(--line-dark); background: rgba(0,0,0,.04);
+}
+.opt-l {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  border: 1.5px solid rgba(255,255,255,.16);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--f-display); font-size: 17px; font-weight: 800;
+  color: rgba(255,255,255,.32); transition: all .25s;
+}
+.opt.light .opt-l { border-color: rgba(0,0,0,.14); color: rgba(0,0,0,.28); }
+.opt-t { font-size: clamp(13px,1.6vw,16px); font-weight: 500; color: rgba(255,255,255,.68); line-height:1.3; }
+.opt.light .opt-t { color: rgba(0,0,0,.65); }
+
+/* reveal states */
+.opt.correct { border-color: var(--charge); background: var(--charge-dim); }
+.opt.correct .opt-l { background: var(--charge); border-color: var(--charge); color: var(--ink); }
+.opt.correct .opt-t { color: var(--white); }
+.opt.light.correct { border-color: var(--blue); background: var(--blue-dim); }
+.opt.light.correct .opt-l { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.opt.light.correct .opt-t { color: var(--ink); }
+.opt.wrong { opacity: .26; }
+
+/* reveal button */
+.rev-btn {
+  margin-top: 18px; align-self: flex-start;
+  font-family: var(--f-body); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  padding: 9px 20px; border-radius: 4px;
+  border: 1px solid rgba(255,255,255,.14); background: transparent; color: rgba(255,255,255,.4);
+  cursor: pointer; transition: all .2s;
+}
+.rev-btn:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.75); }
+.rev-btn.dark { border-color: rgba(0,0,0,.14); color: rgba(0,0,0,.38); }
+.rev-btn.dark:hover { background: rgba(0,0,0,.06); color: rgba(0,0,0,.65); }
+.rev-btn.gone { opacity:0; pointer-events:none; }
+
+/* ══════════════════════════════════════════
+   INSIGHT / REVEAL
+══════════════════════════════════════════ */
+.ins-wrap {
+  max-width: 860px; width: 93%; text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+  position: relative; z-index: 2;
+}
+.ins-headline em { font-style: normal; }
+
+/* ══════════════════════════════════════════
+   MYTH SLIDE
+══════════════════════════════════════════ */
+.myth-wrap {
+  max-width: 840px; width: 93%; text-align: center;
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+}
+.myth-stmt {
+  font-family: var(--f-display);
+  font-size: clamp(34px,5.5vw,64px);
+  font-weight: 800; line-height: 1.0; letter-spacing: -.02em; text-transform: uppercase;
+  max-width: 800px;
+}
+.myth-cta {
+  margin-top: 18px; font-size: 16px; font-weight: 300;
+  font-style: italic; color: rgba(255,255,255,.32);
+}
+.myth-cta.dark-c { color: rgba(0,0,0,.3); }
+.myth-reveal {
+  margin-top: 28px; padding: 22px 28px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--mist);
+  opacity: 0; pointer-events: none; transition: opacity .42s; width: 100%; max-width: 680px;
+}
+.myth-reveal.vis { opacity:1; pointer-events:all; }
+.myth-verdict {
+  font-size: 10px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; margin-bottom: 10px;
+}
+.myth-reveal-txt {
+  font-size: clamp(14px,1.7vw,18px); font-weight: 300;
+  color: rgba(255,255,255,.58); line-height: 1.58; max-width: 580px; margin: 0 auto;
+}
+.myth-reveal-txt.dark-t { color: rgba(0,0,0,.55); }
+/* click-to-reveal trigger */
+.myth-reveal-btn {
+  margin-top: 22px; display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--f-body); font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  padding: 9px 20px; border-radius: 4px;
+  border: 1px solid rgba(255,255,255,.14); background: transparent; color: rgba(255,255,255,.4);
+  cursor: pointer; transition: all .2s;
+}
+.myth-reveal-btn:hover { background: rgba(255,255,255,.07); color: rgba(255,255,255,.75); }
+.myth-reveal-btn.dark { border-color: rgba(0,0,0,.14); color: rgba(0,0,0,.38); }
+.myth-reveal-btn.dark:hover { background: rgba(0,0,0,.05); color: rgba(0,0,0,.65); }
+.myth-reveal-btn.gone { opacity:0; pointer-events:none; }
+
+/* ══════════════════════════════════════════
+   MOMENT / INTERACTIVE SLIDES
+══════════════════════════════════════════ */
+.moment-wrap {
+  text-align: center; position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  max-width: 820px; width: 93%;
+}
+.moment-icon {
+  font-size: clamp(64px,11vw,112px); line-height: 1; margin-bottom: 22px;
+  animation: iconDrop .75s .1s cubic-bezier(.34,1.5,.64,1) both;
+}
+@keyframes iconDrop {
+  from { opacity:0; transform:scale(.55) rotate(-10deg); }
+  to   { opacity:1; transform:scale(1) rotate(0); }
+}
+.moment-note {
+  margin-top: 16px; font-size: clamp(14px,1.6vw,18px); font-weight: 300;
+  color: rgba(255,255,255,.35); max-width: 520px; line-height: 1.55;
+}
+.moment-note.dark-n { color: rgba(0,0,0,.38); }
+
+/* NEVER HAVE I EVER rows */
+.nihe-list {
+  margin-top: 32px; display: flex; flex-direction: column; gap: 10px; width: 100%;
+}
+.nihe-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 20px; border-radius: 6px;
+  border: 1.5px solid var(--line); background: var(--mist);
+}
+.nihe-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(255,255,255,.2);
+}
+.nihe-txt { font-size: clamp(13px,1.55vw,16px); font-weight: 400; color: rgba(255,255,255,.65); }
+
+/* CHOICE CARDS (A vs B) */
+.choice-grid {
+  margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 700px;
+}
+.choice-card {
+  padding: 28px 24px; border-radius: 8px;
+  border: 1.5px solid var(--line); background: var(--mist);
+  display: flex; flex-direction: column; gap: 8px; cursor: default; transition: all .22s;
+}
+.choice-card.light { border-color: var(--line-dark); background: rgba(0,0,0,.04); }
+.choice-card-letter {
+  font-family: var(--f-display); font-size: 32px; font-weight: 900;
+  color: rgba(255,255,255,.2); line-height: 1;
+}
+.choice-card.light .choice-card-letter { color: rgba(0,0,0,.18); }
+.choice-card-txt { font-size: clamp(15px,1.8vw,19px); font-weight: 600; color: rgba(255,255,255,.75); line-height: 1.25; }
+.choice-card.light .choice-card-txt { color: rgba(0,0,0,.65); }
+.choice-card-sub { font-size: 13px; font-weight: 300; color: rgba(255,255,255,.32); line-height: 1.4; }
+.choice-card.light .choice-card-sub { color: rgba(0,0,0,.35); }
+.choice-card.winner { border-color: var(--charge); background: var(--charge-dim); }
+.choice-card.winner .choice-card-letter { color: var(--charge); }
+.choice-card.winner .choice-card-txt { color: var(--white); }
+.choice-card.loser { opacity: .28; }
+
+/* ══════════════════════════════════════════
+   STAT / SCIENCE SLIDE
+══════════════════════════════════════════ */
+.stat-wrap {
+  max-width: 820px; width: 93%; text-align: center;
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+}
+.stat-number {
+  font-family: var(--f-display);
+  font-size: clamp(96px,17vw,200px);
+  font-weight: 900; line-height: .85; letter-spacing: -.04em;
+  margin-bottom: 10px;
+}
+.stat-label {
+  font-family: var(--f-display);
+  font-size: clamp(24px,3.8vw,48px);
+  font-weight: 700; text-transform: uppercase; letter-spacing: -.01em;
+  max-width: 620px; line-height: 1.05;
+}
+.stat-source {
+  margin-top: 18px; font-size: 12px; font-weight: 400;
+  color: rgba(255,255,255,.28); letter-spacing: .04em;
+  font-style: italic; max-width: 560px; line-height: 1.55;
+}
+.stat-source.dark-s { color: rgba(0,0,0,.3); }
+
+/* ══════════════════════════════════════════
+   FINAL BATTERY
+══════════════════════════════════════════ */
+#s-final { text-align: center; }
+.fb-cap { width: 38%; height: 8px; border-radius: 3px 3px 0 0; background: rgba(255,255,255,.2); margin: 0 auto 2px; }
+.fb-shell {
+  width: clamp(90px,12vw,130px); padding-top: 185%;
+  border: 2.5px solid rgba(255,255,255,.2); border-radius: 10px;
+  overflow: hidden; position: relative; background: rgba(0,0,0,.35);
+  margin: 0 auto;
+}
+.fb-fill {
+  position: absolute; bottom:0; left:0; right:0;
+  background: linear-gradient(180deg, var(--charge) 0%, var(--charge-mid) 100%);
+  transition: height 1.6s cubic-bezier(.34,1.25,.64,1); height:0%;
+}
+.fb-fill::after {
+  content:''; position:absolute; top:0; left:0; right:0;
+  height:30%; background:linear-gradient(180deg, rgba(255,255,255,.25) 0%, transparent 100%);
+}
+.fb-device { position: relative; z-index:2; margin: 36px auto 0; }
+.fb-pct {
+  font-family: var(--f-display);
+  font-size: clamp(52px,8vw,92px);
+  font-weight: 900; color: var(--charge); line-height:1;
+  margin-top: 22px; letter-spacing: -.02em;
+}
+.fb-msg { margin-top: 10px; font-size: 17px; font-weight: 300; color: rgba(255,255,255,.35); }
+
+/* ══════════════════════════════════════════
+   CHARGE MOMENT SLIDE
+══════════════════════════════════════════ */
+.charge-prompts {
+  margin-top: 28px; display: flex; flex-direction: column; gap: 9px;
+  width: 100%; max-width: 600px;
+}
+.cp-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 13px 18px; border-radius: 6px;
+  border: 1px solid rgba(255,255,255,.07);
+  background: rgba(255,255,255,.04);
+}
+.cp-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--charge); flex-shrink: 0; margin-top: 6px;
+}
+.cp-txt {
+  font-size: clamp(13px,1.5vw,16px); font-weight: 400;
+  color: rgba(255,255,255,.55); line-height: 1.45; font-style: italic;
+}
+
+/* ══════════════════════════════════════════
+   BATTERY SURGE SLIDE
+══════════════════════════════════════════ */
+.battery-surge-bg {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 75% 65% at 50% 60%, rgba(0,223,116,0) 0%, transparent 65%);
+  transition: background 2s ease;
+}
+.battery-surge-bg.surging {
+  background: radial-gradient(ellipse 100% 100% at 50% 60%, rgba(0,223,116,.18) 0%, transparent 65%);
+}
+
+.surge-btn {
+  margin-top: 24px;
+  font-family: var(--f-body); font-size: 14px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  padding: 14px 32px; border-radius: 5px;
+  border: 1.5px solid rgba(0,223,116,.35);
+  background: rgba(0,223,116,.1); color: var(--charge);
+  cursor: pointer; transition: all .25s;
+}
+.surge-btn:hover { background: rgba(0,223,116,.18); border-color: rgba(0,223,116,.55); }
+.surge-btn.fired { opacity: 0; pointer-events: none; transition: opacity .4s; }
+
+@keyframes surgeNumber {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.fb-pct.surging { animation: surgeNumber 0.7s ease; }
+
+/* ══════════════════════════════════════════
+   VISUAL EDITOR PANEL
+══════════════════════════════════════════ */
+#editor-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 9500;
+  width: 340px;
+  background: #111113; border-left: 1px solid rgba(255,255,255,.08);
+  display: flex; flex-direction: column;
+  transform: translateX(100%); transition: transform .38s cubic-bezier(.4,0,.2,1);
+  overflow: hidden;
+}
+#editor-panel.open { transform: translateX(0); }
+
+.ep-header {
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.ep-title {
+  font-size: 11px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+  color: rgba(255,255,255,.5);
+}
+.ep-close {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04);
+  color: rgba(255,255,255,.4); font-size: 13px; font-weight: 500;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all .18s;
+}
+.ep-close:hover { background: rgba(255,255,255,.1); color: var(--white); }
+
+.ep-body { flex: 1; overflow-y: auto; padding: 20px 24px 32px; }
+.ep-body::-webkit-scrollbar { width: 3px; }
+.ep-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
+
+.ep-section {
+  margin-bottom: 28px; padding-bottom: 28px;
+  border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.ep-section:last-child { border-bottom: none; margin-bottom: 0; }
+
+.ep-section-label {
+  font-size: 9px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase;
+  color: rgba(255,255,255,.25); margin-bottom: 14px;
+}
+.ep-field { margin-bottom: 14px; }
+.ep-field-label {
+  font-size: 11px; font-weight: 500; color: rgba(255,255,255,.4);
+  margin-bottom: 6px; display: block;
+}
+.ep-input {
+  width: 100%; padding: 9px 12px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+  border-radius: 5px; color: var(--white);
+  font-family: var(--f-body); font-size: 13px; font-weight: 400;
+  outline: none; transition: border-color .2s; resize: vertical; min-height: 36px;
+}
+.ep-input:focus { border-color: rgba(0,223,116,.35); }
+.ep-input::placeholder { color: rgba(255,255,255,.2); }
+.ep-apply {
+  width: 100%; margin-top: 6px; padding: 10px;
+  border-radius: 5px; border: 1px solid rgba(0,223,116,.3);
+  background: rgba(0,223,116,.08); color: var(--charge);
+  font-family: var(--f-body); font-size: 12px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  cursor: pointer; transition: all .2s;
+}
+.ep-apply:hover { background: rgba(0,223,116,.15); }
+.ep-hint {
+  font-size: 11px; color: rgba(255,255,255,.22); line-height: 1.55; margin-top: 6px;
+}
+.ep-divider { height: 1px; background: rgba(255,255,255,.05); margin: 4px 0 18px; }
+
+/* Editor toggle button */
+#editor-toggle {
+  position: fixed; top: 24px; right: 24px; z-index: 9400;
+  font-family: var(--f-body); font-size: 10px; font-weight: 700;
+  letter-spacing: .18em; text-transform: uppercase;
+  padding: 7px 16px; border-radius: 40px;
+  border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04);
+  color: rgba(255,255,255,.35); cursor: pointer; transition: all .2s;
+}
+#editor-toggle:hover { background: rgba(255,255,255,.09); color: rgba(255,255,255,.7); }
+
+/* ══════════════════════════════════════════
+   CLOSING
+══════════════════════════════════════════ */
+#s-close { text-align: center; }
+.close-logo { margin-bottom: 28px; }
+.close-line {
+  font-family: var(--f-display);
+  font-size: clamp(50px,8.5vw,104px);
+  font-weight: 900; line-height: .92; letter-spacing: -.025em; text-transform: uppercase;
+  color: var(--ink); max-width: 820px; padding: 0 40px;
+}
+.close-line em { font-style:normal; color: var(--blue); }
+.close-sub {
+  margin-top: 22px; font-size: clamp(15px,1.7vw,19px); font-weight: 300;
+  color: rgba(0,0,0,.38); max-width: 440px; margin-left:auto; margin-right:auto; line-height:1.6;
+}
+.close-pills {
+  display: flex; gap: 9px; flex-wrap: wrap; justify-content: center; margin-top: 32px;
+}
+.close-pill {
+  padding: 9px 18px; border: 1.5px solid rgba(0,0,0,.1);
+  border-radius: 100px; font-size: 13px; font-weight: 500; color: rgba(0,0,0,.52);
+}
+
+</style>
+</head>
+<body>
+
+<!-- ── BATTERY WIDGET ── -->
+<div id="batt-widget">
+  <div class="bw-cap"></div>
+  <div class="bw-shell">
+    <div class="bw-glow"></div>
+    <div class="bw-fill" id="bw-fill"></div>
+  </div>
+  <div class="bw-pct" id="bw-pct">0%</div>
+  <div class="batt-controls">
+    <div class="batt-btn up" onclick="chargeUp()" title="Charge (+1)">+</div>
+    <div class="batt-btn dn" onclick="chargeDn()" title="Reduce (−1)">−</div>
+  </div>
+  <div class="batt-hint">tap to charge</div>
+</div>
+
+<!-- ── NAV ZONES ── -->
+<div id="nav-prev" onclick="prevSlide()"></div>
+<div id="nav-next" onclick="nextSlide()"></div>
+<div id="counter">1 / 20</div>
+
+
+<!-- ════════════════════════════════════════════════════════
+     SLIDES
+════════════════════════════════════════════════════════ -->
+
+<!-- ① OPENING -->
+<div class="slide active bg-ink" id="s1">
+  <div class="s1-glow"></div>
+  <div style="position:relative;z-index:2;text-align:center">
+    <div class="s1-title f2">
+      <div data-eid="s1-row1">CHARGE</div>
+      <div class="row-g" data-eid="s1-row2">YOUR SYSTEM</div>
+    </div>
+    <div class="s1-sub f3" data-eid="s1-sub">How well is your energy actually running?</div>
+  </div>
+</div>
+
+<!-- ② HOOK — white -->
+<div class="slide bg-paper" id="s2">
+  <div class="s2-quote f1" data-eid="s2-quote">
+    Most people don't<br>lack energy.<br>They lack a <em>system</em><br>that sustains it.
+  </div>
+  <div class="s2-sub f2">Today, that changes.</div>
+</div>
+
+<!-- ③ BATTERY PREMISE -->
+<div class="slide bg-green grid" id="s3">
+  <div style="position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center">
+    <div class="s3-hero-batt f1">
+      <div class="s3-cap"></div>
+      <div class="s3-shell"><div class="s3-fill"></div></div>
+    </div>
+    <div class="eyebrow green f2">One Battery. This Whole Room.</div>
+    <div class="md f3" style="text-align:center">Right now it's at <span class="g">zero.</span><br>By the end — we charge it together.</div>
+
+  </div>
+</div>
+
+<!-- ④ NEVER HAVE I EVER — engagement moment -->
+<div class="slide bg-amber" id="s4">
+  <div class="moment-wrap">
+    <div class="moment-icon f1">🙋</div>
+    <div class="lg f2">Never Have I Ever…</div>
+    <div class="moment-note f3">Hands up — how many of these are you guilty of?</div>
+    <div class="nihe-list f4" id="nihe-list">
+      <div class="nihe-row" id="nihe-item-0" style="display:none"><div class="nihe-dot"></div><div class="nihe-txt" data-eid="nihe-0">Spent more time on your phone "resting between sets" than actually working out</div></div>
+      <div class="nihe-row" id="nihe-item-1" style="display:none"><div class="nihe-dot"></div><div class="nihe-txt" data-eid="nihe-1">Gone through an entire day without drinking a single glass of water</div></div>
+      <div class="nihe-row" id="nihe-item-2" style="display:none"><div class="nihe-dot"></div><div class="nihe-txt" data-eid="nihe-2">Said "I'll start fitness from Monday"… every Monday</div></div>
+    </div>
+    <button class="rev-btn f5" id="nihe-btn" style="margin-top:18px;align-self:center" onclick="niheNext()">Next statement →</button>
+  </div>
+</div>
+
+<!-- ⑤ ROUND 1 BUMPER — FUEL -->
+<div class="slide bg-blue bumper" id="s-r1">
+  <div class="bumper-num">01</div>
+  <div class="bumper-body">
+    <div class="eyebrow blue f1">Round 1 of 4</div>
+    <div class="xl f2">FUEL</div>
+    <div class="body f3" data-eid="r1-sub">What's actually running in the background?</div>
+  </div>
+</div>
+
+<!-- ⑥ Q1 — surprising fuel fact -->
+<div class="slide bg-ink" id="s-q1">
+  <div class="q-wrap f1">
+    <div class="q-tag f1" style="background:rgba(15,78,255,.1);color:var(--blue)">⚡ Fuel · Q1</div>
+    <div class="q-text f2" data-eid="q1-text">Toast + jam versus toast + eggs. How different is your focus window?</div>
+    <div class="opts f3" id="opts-q1">
+      <div class="opt" data-c="A"><div class="opt-l">A</div><div class="opt-t">About the same — calories are calories</div></div>
+      <div class="opt" data-c="B"><div class="opt-l">B</div><div class="opt-t">20–30 minutes difference</div></div>
+      <div class="opt" data-c="C"><div class="opt-l">C</div><div class="opt-t">Around 90 minutes to 3 hours</div></div>
+      <div class="opt" data-c="D"><div class="opt-l">D</div><div class="opt-t">Depends entirely on the person</div></div>
+    </div>
+    <button class="rev-btn f4" onclick="reveal('opts-q1','C',this)">Click to reveal →</button>
+  </div>
+</div>
+
+<!-- ⑦ INSIGHT 1 -->
+<div class="slide bg-paper" id="s-i1">
+  <div class="ins-wrap">
+    <div class="eyebrow blue f1">⚡ Charged</div>
+    <div class="md f2" style="color:var(--ink)" data-eid="i1-head">Carbs alone = 90-minute window.<br><span style="color:var(--blue)">Protein + carbs = 3 hours</span> of focus.</div>
+    <div class="body dark-body centered f3" data-eid="i1-body">Same plate, completely different afternoon. Protein slows glucose absorption — no spike, no crash. This is the only breakfast upgrade that matters.</div>
+  </div>
+</div>
+
+<!-- ⑧ THIS OR THAT — movement breaks -->
+<div class="slide bg-ink" id="s-thisthat">
+  <div class="moment-wrap">
+    <div class="eyebrow dim f1">This or that?</div>
+    <div class="md f2" style="text-align:center">You've been sitting all day.<br>What helps your body more?</div>
+    <div class="choice-grid f3" id="thisthat-grid">
+      <div class="choice-card" data-w="false">
+        <div class="choice-card-letter">A</div>
+        <div class="choice-card-txt">One long workout later 🏋️</div>
+        <div class="choice-card-sub">Save it all up for one big session</div>
+      </div>
+      <div class="choice-card" data-w="true">
+        <div class="choice-card-letter">B</div>
+        <div class="choice-card-txt">Multiple short movement breaks 🚶</div>
+        <div class="choice-card-sub">Move little, move often</div>
+      </div>
+    </div>
+    <button class="rev-btn f4" style="align-self:center;margin-top:8px" onclick="revealChoice('thisthat-grid',this);document.getElementById('thisthat-explain').style.opacity='1'">Show what works →</button>
+    <div id="thisthat-explain" class="body centered f5" style="margin-top:20px;font-size:clamp(12px,1.4vw,15px);color:rgba(255,255,255,.28);opacity:0;transition:opacity .5s ease .2s">
+      Prolonged sitting raises blood sugar, slows metabolism, and tightens hip flexors — even if you hit the gym later. Short breaks reset all three. Science calls it "breaking sedentary time," and it works independently of your total exercise minutes.
+    </div>
+  </div>
+</div>
+
+
+<!-- ⑨ ROUND 2 BUMPER — MYTHS -->
+<div class="slide bg-amber bumper" id="s-r2">
+  <div class="bumper-num">02</div>
+  <div class="bumper-body">
+    <div class="eyebrow amber f1">Round 2 of 4</div>
+    <div class="xl f2" style="color:var(--amber)">MYTHS</div>
+    <div class="body f3" data-eid="r2-sub">The things we believe that are quietly working against us.</div>
+  </div>
+</div>
+
+<!-- ⑩ MYTH 1 — eating late -->
+<div class="slide bg-ink" id="s-m1">
+  <div class="myth-wrap">
+    <div class="eyebrow amber f1">Myth or Truth?</div>
+    <div class="myth-stmt f2" data-eid="m1-stmt">"Eating after 8pm is what makes you gain weight."</div>
+    <div class="myth-cta f3" data-eid="m1-cta">What does the room think — shout it out.</div>
+    <div class="myth-reveal" id="mr1">
+      <div class="myth-verdict" style="color:var(--amber)">Myth</div>
+      <div class="myth-reveal-txt" data-eid="m1-reveal">Total calories across the whole day determine weight — not the clock. The problem with late eating is that it often sits on top of a full day. The timing itself is not the mechanism.</div>
+    </div>
+    <button class="myth-reveal-btn f4" onclick="revealMyth('mr1',this)">Click to reveal answer →</button>
+  </div>
+</div>
+
+<!-- ⑪ MYTH 2 — rest is laziness -->
+<div class="slide bg-paper" id="s-m2">
+  <div class="myth-wrap">
+    <div class="eyebrow amber dark f1">Myth or Truth?</div>
+    <div class="myth-stmt f2" style="color:var(--ink)" data-eid="m2-stmt">"Taking a nap makes you unproductive."</div>
+    <div class="myth-cta dark-c f3" data-eid="m2-cta">Show of hands — who feels guilty napping? 🙋</div>
+    <div class="myth-reveal" id="mr2" style="border-color:var(--line-dark);background:rgba(0,0,0,.04)">
+      <div class="myth-verdict" style="color:var(--amber)">Myth — and NASA agrees</div>
+      <div class="myth-reveal-txt dark-t" data-eid="m2-reveal">NASA research found a 26-minute nap improved pilot performance by 34% and alertness by 100%. Even a 10-minute rest improves mood, reaction time, and memory consolidation. The brain isn't slacking — it's filing. The highest performers don't push through exhaustion. They schedule recovery like a meeting.</div>
+    </div>
+    <button class="myth-reveal-btn dark f4" onclick="revealMyth('mr2',this)">Click to reveal answer →</button>
+  </div>
+</div>
+
+<!-- ⑫ ROUND 3 BUMPER — SLEEP & RECOVERY -->
+<div class="slide bg-purple bumper" id="s-r3">
+  <div class="bumper-num">03</div>
+  <div class="bumper-body">
+    <div class="eyebrow purple f1">Round 3 of 4</div>
+    <div class="xl f2" style="color:var(--purple)">RECOV<br>ERY</div>
+    <div class="body f3" data-eid="r3-sub">The one thing that's free, available to everyone, and almost nobody optimises.</div>
+  </div>
+</div>
+
+<!-- ⑬ SLEEP STAT — science backed -->
+<div class="slide bg-purple" id="s-sleep">
+  <div class="stat-wrap">
+    <div class="eyebrow purple f1">Peer-reviewed · University of Pennsylvania, 2003</div>
+    <div class="stat-number f2" style="color:var(--purple)">6 hrs</div>
+    <div class="stat-label f3">of sleep for two weeks = performance equivalent to <span class="p">staying awake for 24 hours straight.</span></div>
+    <div class="stat-source f4">Dinges et al. (2003), <em>Sleep</em> journal. Participants scored at psychomotor vigilance task levels consistent with one to two nights of total sleep deprivation — but didn't notice the decline because sleep debt impairs self-assessment. The cruel part: you stop knowing how badly you're performing.</div>
+  </div>
+</div>
+
+<!-- ⑭ Q2 — sleep question, properly sourced -->
+<div class="slide bg-ink" id="s-q2">
+  <div class="q-wrap">
+    <div class="q-tag f1" style="background:rgba(155,127,255,.12);color:var(--purple)">😴 Recovery · Q2</div>
+    <div class="q-text f2" data-eid="q2-text">After two weeks on 6 hours a night, participants in the Penn study felt…</div>
+    <div class="opts f3" id="opts-q2">
+      <div class="opt" data-c="A"><div class="opt-l">A</div><div class="opt-t">Tired, and fully aware their performance had declined</div></div>
+      <div class="opt" data-c="B"><div class="opt-l">B</div><div class="opt-t">Moderately tired but functioning fine</div></div>
+      <div class="opt" data-c="C"><div class="opt-l">C</div><div class="opt-t">Completely fine — they had adapted</div></div>
+      <div class="opt" data-c="D"><div class="opt-l">D</div><div class="opt-t">Exhausted and unable to work</div></div>
+    </div>
+    <button class="rev-btn f4" onclick="reveal('opts-q2','C',this)">Click to reveal →</button>
+  </div>
+</div>
+
+<!-- ⑮ INSIGHT 2 — the real kicker -->
+<div class="slide bg-ink" id="s-i2">
+  <div class="ins-wrap">
+    <div class="eyebrow purple f1">😴 The punchline</div>
+    <div class="md f2">They felt <span class="p">completely adapted.</span><br>Their performance was <span class="g">objectively impaired.</span></div>
+    <div class="body centered f3" data-eid="i2-body">Sleep deprivation impairs the very mechanism that lets you notice you're impaired. You feel fine. You are not fine. This is the most important thing you will learn today.</div>
+  </div>
+</div>
+
+
+<!-- ⑲ LET'S CHARGE THE BATTERY — high energy activity -->
+<div class="slide bg-ink" id="s-charge-moment" style="justify-content:flex-start;overflow-y:auto;padding:28px 40px;">
+  <div style="position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;max-width:760px;width:93%;margin:0 auto;padding-bottom:20px">
+    <div class="eyebrow green f1" style="margin-bottom:8px">⚡ Let's go</div>
+    <div class="md f2" style="line-height:.92;font-size:clamp(28px,4.5vw,56px)">LET'S CHARGE <span class="g">THE BATTERY</span></div>
+
+    <!-- How it works -->
+    <div style="margin-top:16px;display:flex;gap:10px;width:100%;max-width:640px" class="f3">
+      <div style="flex:1;padding:12px 14px;border-radius:8px;border:1.5px solid rgba(15,78,255,.25);background:rgba(15,78,255,.07)">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--blue);margin-bottom:5px">💻 Online</div>
+        <div style="font-size:clamp(12px,1.4vw,15px);font-weight:500;color:rgba(255,255,255,.75)">Shoulder rolls</div>
+      </div>
+      <div style="flex:1;padding:12px 14px;border-radius:8px;border:1.5px solid rgba(0,223,116,.25);background:rgba(0,223,116,.07)">
+        <div style="font-size:10px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--charge);margin-bottom:5px">🏃 In-person</div>
+        <div style="font-size:clamp(12px,1.4vw,15px);font-weight:500;color:rgba(255,255,255,.75)">Jumping jacks</div>
+      </div>
+    </div>
+
+    <div class="f4" style="margin-top:10px;font-size:clamp(12px,1.35vw,15px);color:rgba(255,255,255,.4);line-height:1.45;text-align:center">
+      Everyone starts moving together. &nbsp;<span style="color:var(--charge);font-weight:600">Right answer = stop. Wrong = keep going 😄</span>
+    </div>
+
+    <!-- Questions -->
+    <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;width:100%;max-width:640px" class="f5">
+
+      <!-- Q1 -->
+      <div style="padding:14px 18px;border-radius:8px;border:1.5px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);text-align:left">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.28);margin-bottom:6px">Question 1</div>
+        <div style="font-size:clamp(13px,1.5vw,16px);font-weight:600;color:rgba(255,255,255,.85);margin-bottom:10px">What's higher in calories?</div>
+        <div style="display:flex;gap:8px">
+          <div style="flex:1;padding:8px 12px;border-radius:6px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:clamp(11px,1.3vw,14px);font-weight:500;color:rgba(255,255,255,.65)">Granola bowl 🥣</div>
+          <div style="display:flex;align-items:center;font-size:11px;font-weight:700;color:rgba(255,255,255,.2);padding:0 4px">vs</div>
+          <div style="flex:1;padding:8px 12px;border-radius:6px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:clamp(11px,1.3vw,14px);font-weight:500;color:rgba(255,255,255,.65)">Aloo paratha with butter 🫓</div>
+        </div>
+        <div id="cq1-ans" style="display:none;margin-top:8px;padding:9px 12px;border-radius:6px;background:rgba(0,223,116,.1);border:1px solid rgba(0,223,116,.25);font-size:12px;color:rgba(255,255,255,.75)">
+          🎯 <strong style="color:var(--charge)">Granola bowl!</strong> Store-bought granola bowls pack 500–700 kcal. An aloo paratha with butter is ~300–350 kcal. The "healthy" option wins the calorie race.
+        </div>
+        <button onclick="document.getElementById('cq1-ans').style.display='block';this.style.display='none'" style="margin-top:8px;font-family:var(--f-body);font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:6px 14px;border-radius:4px;border:1px solid rgba(255,255,255,.14);background:transparent;color:rgba(255,255,255,.35);cursor:pointer">Reveal →</button>
+      </div>
+
+      <!-- Q2 -->
+      <div style="padding:14px 18px;border-radius:8px;border:1.5px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);text-align:left">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.28);margin-bottom:6px">Question 2</div>
+        <div style="font-size:clamp(13px,1.5vw,16px);font-weight:600;color:rgba(255,255,255,.85);margin-bottom:10px">What burns more calories across a day?</div>
+        <div style="display:flex;gap:8px">
+          <div style="flex:1;padding:8px 12px;border-radius:6px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:clamp(11px,1.3vw,14px);font-weight:500;color:rgba(255,255,255,.65)">45-min workout 🏋️</div>
+          <div style="display:flex;align-items:center;font-size:11px;font-weight:700;color:rgba(255,255,255,.2);padding:0 4px">vs</div>
+          <div style="flex:1;padding:8px 12px;border-radius:6px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:clamp(11px,1.3vw,14px);font-weight:500;color:rgba(255,255,255,.65)">Frequent low-intensity movement 🚶</div>
+        </div>
+        <div id="cq2-ans" style="display:none;margin-top:8px;padding:9px 12px;border-radius:6px;background:rgba(0,223,116,.1);border:1px solid rgba(0,223,116,.25);font-size:12px;color:rgba(255,255,255,.75)">
+          🎯 <strong style="color:var(--charge)">Frequent movement wins!</strong> NEAT (fidgeting, walking, standing) can add 300–500 kcal/day. A 45-min workout? ~250–400 kcal. Stay active all day, not just during "exercise."
+        </div>
+        <button onclick="document.getElementById('cq2-ans').style.display='block';this.style.display='none'" style="margin-top:8px;font-family:var(--f-body);font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:6px 14px;border-radius:4px;border:1px solid rgba(255,255,255,.14);background:transparent;color:rgba(255,255,255,.35);cursor:pointer">Reveal →</button>
+      </div>
+
+      <!-- Q3 -->
+      <div style="padding:14px 18px;border-radius:8px;border:1.5px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);text-align:left">
+        <div style="font-size:9px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.28);margin-bottom:6px">Question 3</div>
+        <div style="font-size:clamp(13px,1.5vw,16px);font-weight:600;color:rgba(255,255,255,.85);margin-bottom:10px">What affects productivity more?</div>
+        <div style="display:flex;gap:8px">
+          <div style="flex:1;padding:8px 12px;border-radius:6px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:clamp(11px,1.3vw,14px);font-weight:500;color:rgba(255,255,255,.65)">Prolonged sitting 🪑</div>
+          <div style="display:flex;align-items:center;font-size:11px;font-weight:700;color:rgba(255,255,255,.2);padding:0 4px">vs</div>
+          <div style="flex:1;padding:8px 12px;border-radius:6px;border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);font-size:clamp(11px,1.3vw,14px);font-weight:500;color:rgba(255,255,255,.65)">Slight sleep deficit 😴</div>
+        </div>
+        <div id="cq3-ans" style="display:none;margin-top:8px;padding:9px 12px;border-radius:6px;background:rgba(0,223,116,.1);border:1px solid rgba(0,223,116,.25);font-size:12px;color:rgba(255,255,255,.75)">
+          🎯 <strong style="color:var(--charge)">Both are sneaky.</strong> Sleep deficit impairs cognition faster, but sitting slows circulation and tanks focus within 2 hrs. You don't notice either happening. Fix: move every hour, sleep 7–9 hrs.
+        </div>
+        <button onclick="document.getElementById('cq3-ans').style.display='block';this.style.display='none'" style="margin-top:8px;font-family:var(--f-body);font-size:9px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:6px 14px;border-radius:4px;border:1px solid rgba(255,255,255,.14);background:transparent;color:rgba(255,255,255,.35);cursor:pointer">Reveal →</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ⑳ BATTERY SURGE — the payoff -->
+<div class="slide bg-ink" id="s-final">
+  <div style="position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center">
+    <div class="battery-surge-bg" id="surge-bg"></div>
+    <div class="eyebrow green f1">The room's energy</div>
+    <div class="fb-device f2">
+      <div class="fb-cap"></div>
+      <div class="fb-shell"><div class="fb-fill" id="fb-fill"></div></div>
+    </div>
+    <div class="fb-pct f3" id="fb-pct">0%</div>
+    <div class="fb-msg f4" id="fb-msg">Everyone has their habit. Ready when you are.</div>
+    <button class="surge-btn f5" id="surge-btn" onclick="triggerSurge()">Charge the room ⚡</button>
+  </div>
+</div>
+
+<!-- ⑳ CLOSING -->
+<div class="slide bg-paper" id="s-close">
+  <div class="close-line f1">
+    <span data-eid="close-line-text">You don't need<br>more willpower.<br>You need a<br><em>better system.</em></span>
+  </div>
+  <div class="close-sub f2" data-eid="close-sub-text">Start with one thing today. Protein at breakfast. Same sleep time. A walk after lunch. Your energy will follow.</div>
+  <div class="close-pills f3">
+    <div class="close-pill">🥗 Add protein</div>
+    <div class="close-pill">😴 Fix your sleep time</div>
+    <div class="close-pill">🚶 Move daily</div>
+    <div class="close-pill">🧠 Rest on purpose</div>
+  </div>
+</div>
+
+
+<!-- ── EDITOR TOGGLE ── -->
+<button id="editor-toggle" onclick="toggleEditor()">✏ Edit deck</button>
+
+<!-- ── VISUAL EDITOR PANEL ── -->
+<div id="editor-panel">
+  <div class="ep-header">
+    <div class="ep-title">Deck Editor</div>
+    <div class="ep-close" onclick="toggleEditor()">✕</div>
+  </div>
+  <div class="ep-body">
+
+    <!-- SESSION DETAILS -->
+    <div class="ep-section">
+      <div class="ep-section-label">Session details</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Opening title (large text, line 1)</label>
+        <input class="ep-input" id="ed-title-row1" type="text" value="CHARGE" oninput="liveEdit('s1-row1', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Opening title (large text, line 2)</label>
+        <input class="ep-input" id="ed-title-row2" type="text" value="YOUR SYSTEM" oninput="liveEdit('s1-row2', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Opening subtitle</label>
+        <input class="ep-input" id="ed-subtitle" type="text" value="How well is your energy actually running?" oninput="liveEdit('s1-sub', this.value)">
+      </div>
+    </div>
+
+    <!-- HOOK QUOTE -->
+    <div class="ep-section">
+      <div class="ep-section-label">Hook quote (slide 2)</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Quote text</label>
+        <textarea class="ep-input" id="ed-quote" rows="3" oninput="liveEditHTML('s2-quote', this.value)">Most people don't lack energy. They lack a system that sustains it.</textarea>
+      </div>
+      <div class="ep-hint">Tip: wrap a word in [blue]word[/blue] to highlight it in blue.</div>
+    </div>
+
+    <!-- BATTERY — CHARGE PROMPTS -->
+    <div class="ep-section">
+      <div class="ep-section-label">Charge the Battery activity (slide 19)</div>
+      <div class="ep-hint" style="margin-bottom:10px">This slide is the high-energy quiz activity. Edit question answers and reveal text directly in the HTML file.</div>
+    </div>
+
+    <!-- BATTERY SURGE MESSAGE -->
+    <div class="ep-section">
+      <div class="ep-section-label">Battery fully charged message</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Message shown after charging</label>
+        <input class="ep-input" id="ed-charged-msg" type="text" value="Fully charged. Welcome to Eternal. ⚡">
+      </div>
+      <div class="ep-hint">This appears after you click "Charge the room".</div>
+    </div>
+
+    <!-- ROUND BUMPERS -->
+    <div class="ep-section">
+      <div class="ep-section-label">Round bumpers</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Round 1 subtitle (Fuel)</label>
+        <input class="ep-input" type="text" value="What's actually running in the background?" oninput="liveEdit('r1-sub', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Round 2 subtitle (Myths)</label>
+        <input class="ep-input" type="text" value="The things we believe that are quietly working against us." oninput="liveEdit('r2-sub', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Round 3 subtitle (Recovery)</label>
+        <input class="ep-input" type="text" value="The one thing that's free, available to everyone, and almost nobody optimises." oninput="liveEdit('r3-sub', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Round 4 subtitle (Mindset)</label>
+        <input class="ep-input" type="text" value="Fitness isn't a workout plan. It's a way of operating." oninput="liveEdit('r4-sub', this.value)">
+      </div>
+      <div class="ep-hint">These update live when you press Enter. For permanent changes, update directly in the HTML file.</div>
+    </div>
+
+    <!-- CLOSING SLIDE -->
+    <div class="ep-section">
+      <div class="ep-section-label">Closing slide</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Closing line (large text)</label>
+        <textarea class="ep-input" id="ed-close-line" rows="3" oninput="liveEditHTML('close-line-text', this.value)">You don't need more willpower. You need a better system.</textarea>
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Closing subtext</label>
+        <textarea class="ep-input" id="ed-close-sub" rows="2" oninput="liveEdit('close-sub-text', this.value)">Start with one thing today. Your energy will follow.</textarea>
+      </div>
+      <div class="ep-hint">The habit pills below the closing can be edited directly in the HTML file.</div>
+    </div>
+
+    <!-- NEVER HAVE I EVER -->
+    <div class="ep-section">
+      <div class="ep-section-label">Never Have I Ever items (slide 4)</div>
+      <div class="ep-hint" style="margin-bottom:10px">Edit these to match your audience.</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Item 1</label>
+        <input class="ep-input" id="ed-nihe1" type="text" value="Spent more time on your phone 'resting between sets' than actually working out" oninput="liveEdit('nihe-0', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Item 2</label>
+        <input class="ep-input" id="ed-nihe2" type="text" value="Gone through an entire day without drinking a single glass of water" oninput="liveEdit('nihe-1', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Item 3</label>
+        <input class="ep-input" id="ed-nihe3" type="text" value="Counted walking to the kitchen as exercise" oninput="liveEdit('nihe-2', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Item 4</label>
+        <input class="ep-input" id="ed-nihe4" type="text" value="Said 'I'll start fitness from Monday'… every Monday" oninput="liveEdit('nihe-3', this.value)">
+      </div>
+    </div>
+
+    <!-- QUESTION SLIDES -->
+    <div class="ep-section">
+      <div class="ep-section-label">Question 1 — Fuel (slide 6)</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Question text</label>
+        <textarea class="ep-input" rows="2" oninput="liveEdit('q1-text', this.value)">Toast + jam versus toast + eggs. How different is your focus window?</textarea>
+      </div>
+    </div>
+
+    <div class="ep-section">
+      <div class="ep-section-label">Insight 1 — Fuel (slide 7)</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Headline</label>
+        <textarea class="ep-input" rows="2" oninput="liveEdit('i1-head', this.value)">Carbs alone = 90-minute window. Protein + carbs = 3 hours of focus.</textarea>
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Body text</label>
+        <textarea class="ep-input" rows="3" oninput="liveEdit('i1-body', this.value)">Same plate, completely different afternoon. Protein slows glucose absorption — no spike, no crash. This is the only breakfast upgrade that matters.</textarea>
+      </div>
+    </div>
+
+    <div class="ep-section">
+      <div class="ep-section-label">Myths — slide 10 &amp; 11</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Myth 1 statement</label>
+        <textarea class="ep-input" rows="2" oninput="liveEdit('m1-stmt', this.value)">"Eating after 8pm is what makes you gain weight."</textarea>
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Myth 1 prompt</label>
+        <input class="ep-input" type="text" value="What does the room think — shout it out." oninput="liveEdit('m1-cta', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Myth 1 reveal text</label>
+        <textarea class="ep-input" rows="3" oninput="liveEdit('m1-reveal', this.value)">Total calories across the whole day determine weight — not the clock. The problem with late eating is that it often sits on top of a full day. The timing itself is not the mechanism.</textarea>
+      </div>
+      <div class="ep-divider"></div>
+      <div class="ep-field">
+        <label class="ep-field-label">Myth 2 statement</label>
+        <textarea class="ep-input" rows="2" oninput="liveEdit('m2-stmt', this.value)">"Taking a nap makes you unproductive."</textarea>
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Myth 2 prompt</label>
+        <input class="ep-input" type="text" value="Show of hands — who feels guilty napping? 🙋" oninput="liveEdit('m2-cta', this.value)">
+      </div>
+      <div class="ep-field">
+        <label class="ep-field-label">Myth 2 reveal text</label>
+        <textarea class="ep-input" rows="3" oninput="liveEdit('m2-reveal', this.value)">NASA research found a 26-minute nap improved pilot performance by 34% and alertness by 100%. Even a 10-minute rest improves mood, reaction time, and memory consolidation. The brain isn't slacking — it's filing.</textarea>
+      </div>
+    </div>
+
+    <div class="ep-section">
+      <div class="ep-section-label">Question 2 — Recovery (slide 14)</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Question text</label>
+        <textarea class="ep-input" rows="2" oninput="liveEdit('q2-text', this.value)">After two weeks on 6 hours a night, participants in the Penn study felt…</textarea>
+      </div>
+    </div>
+
+    <div class="ep-section">
+      <div class="ep-section-label">Insight 2 — Recovery (slide 15)</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Body text</label>
+        <textarea class="ep-input" rows="3" oninput="liveEdit('i2-body', this.value)">Sleep deprivation impairs the very mechanism that lets you notice you're impaired. You feel fine. You are not fine. This is the most important thing you will learn today.</textarea>
+      </div>
+    </div>
+
+    <div class="ep-section">
+      <div class="ep-section-label">Question 3 — Mindset (slide 17)</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Question text</label>
+        <textarea class="ep-input" rows="2" oninput="liveEdit('q3-text', this.value)">Which habit has the single biggest impact on daily energy — above diet or exercise?</textarea>
+      </div>
+    </div>
+
+    <div class="ep-section">
+      <div class="ep-section-label">Insight 3 — Mindset (slide 18)</div>
+      <div class="ep-field">
+        <label class="ep-field-label">Body text</label>
+        <textarea class="ep-input" rows="3" oninput="liveEdit('i3-body', this.value)">Your circadian rhythm controls when cortisol peaks, when melatonin drops, when your metabolism runs hot. A consistent wake time is the master switch. Everything else — diet, exercise, hydration — works better on top of it.</textarea>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════
+     SCRIPT
+═══════════════════════════════════ -->
+<script>
+// ─────────────────────────────────────────────────
+//  ETERNAL DECK — Runtime
+//  All editable content is in the Editor Panel (✏ Edit deck button, top right)
+//  or directly in the HTML above. No config needed here.
+// ─────────────────────────────────────────────────
+
+const slides = Array.from(document.querySelectorAll('.slide'));
+const TOTAL  = slides.length;
+let cur      = 0;
+let surged   = false;   // tracks if the final charge has fired
+
+// ── NAVIGATION ───────────────────────────────────
+function showSlide(i) {
+  slides[cur].classList.remove('active');
+  cur = Math.max(0, Math.min(i, TOTAL - 1));
+  slides[cur].classList.add('active');
+  document.getElementById('counter').textContent = `${cur + 1} / ${TOTAL}`;
+  onEnter(slides[cur]);
+
+  // Battery widget: invert on light slides so it stays readable
+  const isLight = slides[cur].classList.contains('bg-paper') ||
+                  slides[cur].classList.contains('bg-paper2');
+  document.getElementById('batt-widget').style.filter = isLight
+    ? 'invert(1) brightness(0.42)' : '';
+
+  // Hide editor toggle on final battery slide to keep it clean
+  document.getElementById('editor-toggle').style.opacity =
+    slides[cur].id === 's-final' ? '0' : '1';
+}
+
+function nextSlide() { showSlide(cur + 1); }
+function prevSlide() { showSlide(cur - 1); }
+
+function onEnter(s) {
+  if (s.id === 's-final') prepFinalBattery();
+  if (s.id === 's4') {
+    niheIndex = 0;
+    for (let i = 0; i < NIHE_COUNT; i++) {
+      const el = document.getElementById('nihe-item-' + i);
+      if (el) { el.style.display = 'none'; el.style.opacity = '0'; }
+    }
+    const btn = document.getElementById('nihe-btn');
+    if (btn) { btn.style.opacity = '1'; btn.style.pointerEvents = 'auto'; }
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft')                   { e.preventDefault(); prevSlide(); }
+  // + / = charges, - reduces (for accidental over-charge correction during session)
+  if (e.key === '+' || e.key === '=') chargeUp();
+  if (e.key === '-')                  chargeDn();
+});
+
+// ── BATTERY (small widget) ────────────────────────
+// The small widget shows 0% throughout the session.
+// It only charges when the facilitator clicks "Charge the room" on the final slide.
+// + / - keys are available as a safety valve if needed.
+
+let widgetCharge = 0;  // 0–100, widget only
+
+function renderWidget(pct) {
+  document.getElementById('bw-fill').style.height = pct + '%';
+  document.getElementById('bw-pct').textContent   = pct + '%';
+  const fill = document.getElementById('bw-fill');
+  fill.style.background = pct >= 66
+    ? 'linear-gradient(180deg,#7FFFC4 0%,#00DF74 100%)'
+    : pct >= 33
+    ? 'linear-gradient(180deg,#00DF74 0%,#00A855 100%)'
+    : 'linear-gradient(180deg,#EFA000 0%,#CC8800 100%)';
+}
+
+function chargeUp() {
+  widgetCharge = Math.min(100, widgetCharge + 10);
+  renderWidget(widgetCharge);
+}
+function chargeDn() {
+  widgetCharge = Math.max(0, widgetCharge - 10);
+  renderWidget(widgetCharge);
+}
+
+// ── FINAL BATTERY SURGE ───────────────────────────
+function prepFinalBattery() {
+  // Reset to 0 every time you arrive at this slide (in case of back-navigation)
+  if (!surged) {
+    document.getElementById('fb-fill').style.height = '0%';
+    document.getElementById('fb-pct').textContent   = '0%';
+    document.getElementById('fb-pct').classList.remove('surging');
+    document.getElementById('surge-btn').classList.remove('fired');
+    document.getElementById('fb-msg').textContent = 'Everyone has their habit. Ready when you are.';
+    document.getElementById('surge-bg').classList.remove('surging');
+  }
+}
+
+function triggerSurge() {
+  surged = true;
+  const fill    = document.getElementById('fb-fill');
+  const pctEl   = document.getElementById('fb-pct');
+  const msgEl   = document.getElementById('fb-msg');
+  const btn     = document.getElementById('surge-btn');
+  const bg      = document.getElementById('surge-bg');
+  const widget  = document.getElementById('batt-widget');
+
+  // Hide the button immediately
+  btn.classList.add('fired');
+
+  // Animate the fill from 0 → 100% over ~1.8 seconds
+  fill.style.background = 'linear-gradient(180deg,#7FFFC4 0%,#00DF74 100%)';
+  fill.style.transition = 'height 1.8s cubic-bezier(.34,1.2,.64,1)';
+  fill.style.height     = '100%';
+
+  // Ambient glow expands
+  bg.classList.add('surging');
+
+  // Widget mirrors the surge
+  widgetCharge = 100;
+  renderWidget(100);
+  widget.classList.add('glowing');
+
+  // Counter ticks up 0 → 100 over ~1.8s
+  let n = 0;
+  const tick = setInterval(() => {
+    n = Math.min(n + 2, 100);
+    pctEl.textContent = n + '%';
+    if (n >= 100) {
+      clearInterval(tick);
+      pctEl.classList.add('surging');
+      // Read the custom message from the editor if set
+      const customMsg = document.getElementById('ed-charged-msg');
+      msgEl.textContent = customMsg
+        ? customMsg.value || 'Fully charged. Welcome to Eternal. ⚡'
+        : 'Fully charged. Welcome to Eternal. ⚡';
+      // Burst ring
+      fireBurst(); fireBurst(300); fireBurst(600);
+    }
+  }, 36);
+}
+
+function fireBurst(delay = 0) {
+  setTimeout(() => {
+    const b = document.createElement('div');
+    b.className = 'charge-burst';
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 700);
+  }, delay);
+}
+
+// ── QUESTION REVEAL ───────────────────────────────
+function reveal(optsId, correct, btn) {
+  document.querySelectorAll(`#${optsId} .opt`).forEach(o => {
+    o.getAttribute('data-c') === correct
+      ? o.classList.add('correct')
+      : o.classList.add('wrong');
+  });
+  btn.classList.add('gone');
+}
+
+function revealChoice(gridId, btn) {
+  document.querySelectorAll(`#${gridId} .choice-card`).forEach(c => {
+    c.getAttribute('data-w') === 'true'
+      ? c.classList.add('winner')
+      : c.classList.add('loser');
+  });
+  btn.classList.add('gone');
+}
+
+function revealMyth(revealId, btn) {
+  document.getElementById(revealId).classList.add('vis');
+  btn.classList.add('gone');
+}
+
+// ── VISUAL EDITOR ─────────────────────────────────
+function toggleEditor() {
+  document.getElementById('editor-panel').classList.toggle('open');
+}
+
+// Live-edit: updates plain text content of an element by data-eid attribute
+function liveEdit(eid, value) {
+  const targets = document.querySelectorAll(`[data-eid="${eid}"]`);
+  targets.forEach(t => { t.textContent = value; });
+}
+
+// Live-edit: for quote with optional [blue]...[/blue] markup
+function liveEditHTML(eid, value) {
+  const html = value
+    .replace(/\[blue\](.*?)\[\/blue\]/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+  const targets = document.querySelectorAll(`[data-eid="${eid}"]`);
+  targets.forEach(t => { t.innerHTML = html; });
+}
+
+// ── NEVER HAVE I EVER — one at a time ─────────────
+let niheIndex = 0;
+const NIHE_COUNT = 3;
+
+function niheNext() {
+  if (niheIndex < NIHE_COUNT) {
+    const el = document.getElementById('nihe-item-' + niheIndex);
+    if (el) {
+      el.style.display = 'flex';
+      el.style.opacity = '0';
+      el.style.transition = 'opacity .4s ease';
+      setTimeout(() => { el.style.opacity = '1'; }, 20);
+    }
+    niheIndex++;
+  }
+  if (niheIndex >= NIHE_COUNT) {
+    const btn = document.getElementById('nihe-btn');
+    if (btn) { btn.style.opacity = '0'; btn.style.pointerEvents = 'none'; }
+  }
+}
+
+// Reset NIHE when navigating back to slide 4
+const _origShowSlide = showSlide;
+
+// ── INIT ─────────────────────────────────────────
+document.getElementById('counter').textContent = `1 / ${TOTAL}`;
+renderWidget(0);
+</script>
+</body>
+</html>
